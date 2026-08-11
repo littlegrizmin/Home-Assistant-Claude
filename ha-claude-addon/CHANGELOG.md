@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.8] - 2026-08-12
+
+### Fixed
+- **No more re-login after restarts/updates**: `~/.claude.json` (login/account marker) is now symlinked to `/data/claude/.claude.json` so authentication state fully persists. Previously only the OAuth tokens survived, forcing a new login every restart.
+- **Claude memory persists across restarts**: Claude now launches from a stable working directory (`/config` by default) instead of the s6 service directory, whose random path changed on every boot and made each session a brand-new "project" with empty memory/history.
+
+### Added
+- `working_dir` config option (default `/config`) — the directory Claude starts in.
+
 ## [1.1.2] - 2026-06-15
 
 ### Added

@@ -1,6 +1,8 @@
 #!/usr/bin/with-contenv bashio
 
 AUTO_START=$(bashio::config 'auto_start_claude')
+WORKING_DIR=$(bashio::config 'working_dir')
+WORKING_DIR=${WORKING_DIR:-/config}
 
 echo ""
 echo "╔══════════════════════════════════════╗"
@@ -11,6 +13,24 @@ echo "║  Paste: Ctrl+Shift+V (or right-click)║"
 echo "║  First login: run 'claude-login'      ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
+
+# Persist ~/.claude.json (login/account marker) on /data so re-login is not
+# required after restarts/updates. The OAuth tokens already live in
+# /data/claude (via the /root/.claude symlink), but .claude.json is a separate
+# file on the ephemeral overlay — symlink it to /data too. Idempotent.
+mkdir -p /data/claude
+if [ ! -L /root/.claude.json ]; then
+    if [ -e /data/claude/.claude.json ]; then
+        rm -f /root/.claude.json
+    elif [ -f /root/.claude.json ]; then
+        mv /root/.claude.json /data/claude/.claude.json
+    fi
+    ln -sf /data/claude/.claude.json /root/.claude.json
+fi
+
+# Launch from a stable working directory — Claude Code keys its per-project
+# memory/history off the cwd, and the s6 service dir changes on every boot.
+cd "${WORKING_DIR}" 2>/dev/null || cd /config 2>/dev/null || cd /data
 
 if ! command -v claude &>/dev/null; then
     echo "ERROR: 'claude' not found in PATH"
