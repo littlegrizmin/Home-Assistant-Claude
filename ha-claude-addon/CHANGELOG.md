@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0] - 2026-12-23
+
+### Changed
+- Claude Code updated from 2.1.228 to 2.1.357, which adds support for the latest Claude models. The version is now pinned in the Dockerfile (`CLAUDE_CODE_VERSION`).
+- Base image updated from `hassio-addons/base` 15.0.1 to 22.0.0 (Alpine 3.25, Node.js 26).
+- Added `ripgrep`, `libgcc` and `libstdc++`, used by Claude Code on Alpine.
+
+### Fixed
+- `claude-login.sh` works again: it uses `claude auth login` (`claude login` is no longer a command) and recognizes the new sign-in URL. The documentation is updated to match.
+
 ## [1.1.8] - 2026-08-12
 
 ### Fixed

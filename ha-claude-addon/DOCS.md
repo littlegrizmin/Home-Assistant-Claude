@@ -26,7 +26,7 @@
 The first time you start the addon you need to authenticate with your claude.ai account:
 
 1. Open the **Claude Code** panel in HA
-2. Type `claude login` in the terminal and press Enter
+2. Type `claude auth login` in the terminal and press Enter
 3. A URL will appear — open it in your browser
 4. Sign in with your claude.ai account (Free, Pro, or Max)
 5. Authentication is saved to `/data/claude/` and persists across restarts
@@ -79,8 +79,8 @@ The first time you start the addon you need to authenticate with your claude.ai 
 **Addon does not start**
 Check the logs: Settings → Add-ons → Claude Code → **Logs**
 
-**"Not authenticated" or claude login required**
-Run `claude login` in the terminal and follow the URL shown.
+**"Not authenticated" or claude auth login required**
+Run `claude auth login` in the terminal and follow the URL shown.
 
 **Session lost on browser refresh**
 Enable `tmux_enabled: true` in the addon configuration. With tmux, closing the browser tab does not terminate the Claude session.
@@ -92,4 +92,4 @@ The addon mounts the HA config directory at `/homeassistant/` with read-write ac
 Check `watchdog_enabled` and `max_death_tally` settings. If the process is crashing repeatedly, review the logs for the root cause before increasing the tally limit.
 
 **Re-authenticate after logout**
-Run `claude login` again. Auth data is stored in `/data/claude/` and survives addon restarts. To fully reset authentication, stop the addon and delete `/data/claude/` via the HA file editor or SSH.
+Run `claude auth login` again. Auth data is stored in `/data/claude/` and survives addon restarts. To fully reset authentication, stop the addon and delete `/data/claude/` via the HA file editor or SSH.

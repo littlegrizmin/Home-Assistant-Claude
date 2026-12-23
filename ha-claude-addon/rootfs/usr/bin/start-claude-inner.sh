@@ -10,7 +10,7 @@ echo "║       Claude Code — Home Assistant   ║"
 echo "╠══════════════════════════════════════╣"
 echo "║  Copy: Ctrl+Shift+C  (or select)     ║"
 echo "║  Paste: Ctrl+Shift+V (or right-click)║"
-echo "║  First login: run 'claude-login'      ║"
+echo "║  First login: run claude-login.sh    ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
 
@@ -38,7 +38,7 @@ if ! command -v claude &>/dev/null; then
 fi
 
 if [ ! -f "/root/.claude/auth.json" ] && [ ! -f "/root/.claude/.credentials.json" ]; then
-    echo "Not authenticated. Run: claude login"
+    echo "Not authenticated. Run: claude auth login"
     echo ""
 fi
 

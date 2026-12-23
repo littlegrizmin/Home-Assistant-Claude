@@ -1,5 +1,5 @@
 #!/bin/bash
-# Wrapper around 'claude login' that renders the OAuth URL as a clickable OSC 8 hyperlink.
+# Wrapper around 'claude auth login' that renders the OAuth URL as a clickable OSC 8 hyperlink.
 # xterm.js (used by ttyd) supports OSC 8 — the full URL is embedded in the escape sequence
 # so it is clickable as one link regardless of how long it is.
 
@@ -14,10 +14,10 @@ echo ""
 echo "Starting Claude login..."
 echo ""
 
-# Run claude login, capture output line by line
-claude login 2>&1 | while IFS= read -r line; do
+# Run claude auth login, capture output line by line
+claude auth login 2>&1 | while IFS= read -r line; do
     # Detect the OAuth URL
-    if [[ "$line" =~ https://claude\.com/cai/oauth ]]; then
+    if [[ "$line" =~ https://claude\.(com|ai)/[^[:space:]]*oauth ]]; then
         URL=$(echo "$line" | grep -oE 'https://[^ ]+')
         if [ -n "$URL" ]; then
             echo ""
@@ -27,7 +27,7 @@ claude login 2>&1 | while IFS= read -r line; do
             osc8_link "$URL" "→  Click here to sign in to Claude  ←"
             echo ""
             echo ""
-            echo "  (If click doesn't work, press 'c' and paste the URL manually)"
+            echo "  After signing in, paste the code here if asked and press Enter."
             echo ""
         fi
     else

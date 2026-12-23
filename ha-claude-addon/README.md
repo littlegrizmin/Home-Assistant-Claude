@@ -59,7 +59,7 @@ Click **Start**. The addon will initialize and appear as a panel in the left sid
 Open the **Claude Code** panel in HA and type in the terminal:
 
 ```
-claude login
+claude auth login
 ```
 
 You'll receive a URL → open it in your browser → sign in with your claude.ai account → done.
@@ -92,7 +92,7 @@ claude --version
 claude
 
 # Re-authenticate
-claude login
+claude auth login
 
 # Show current configuration
 claude config list
@@ -136,7 +136,7 @@ S6-overlay monitors the ttyd process. On crash it restarts automatically. After 
 → Settings → Add-ons → Claude Code → **Logs**
 
 **"Not authenticated"**
-→ Open the terminal → run `claude login`
+→ Open the terminal → run `claude auth login`
 
 **Terminal resets on browser refresh**
 → Enable `tmux_enabled: true` in addon settings
@@ -144,7 +144,7 @@ S6-overlay monitors the ttyd process. On crash it restarts automatically. After 
 **Claude can't see HA files**
 → Verify the addon has `config:rw` in its volume mapping (enabled by default)
 
-**`claude login` URL is split across multiple lines**
+**`claude auth login` URL is split across multiple lines**
 → The terminal is set to 220 columns — if it still wraps, zoom out your browser slightly
 
 ---

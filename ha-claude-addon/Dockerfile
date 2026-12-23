@@ -1,8 +1,11 @@
-FROM ghcr.io/hassio-addons/base:15.0.1
+FROM ghcr.io/hassio-addons/base:22.0.0
 
 ARG BUILD_ARCH=amd64
 
-RUN apk add --no-cache nodejs npm git curl bash tmux jq
+RUN apk add --no-cache nodejs npm git curl bash tmux jq libgcc libstdc++ ripgrep
+
+# Alpine (musl): use the system ripgrep for Claude Code search
+ENV USE_BUILTIN_RIPGREP=0
 
 RUN case "$BUILD_ARCH" in \
       amd64)   ARCH="x86_64" ;; \
@@ -12,7 +15,9 @@ RUN case "$BUILD_ARCH" in \
     curl -L "https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.${ARCH}" \
         -o /usr/bin/ttyd && chmod +x /usr/bin/ttyd
 
-RUN npm install -g @anthropic-ai/claude-code
+ARG CLAUDE_CODE_VERSION=2.1.357
+RUN npm install -g --allow-scripts=@anthropic-ai/claude-code "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+    && claude --version
 
 RUN npm install -g hass-mcp 2>/dev/null || echo "hass-mcp installation failed, continuing without MCP"
 
