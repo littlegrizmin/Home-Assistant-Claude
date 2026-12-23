@@ -2,7 +2,7 @@ FROM ghcr.io/hassio-addons/base:22.0.0
 
 ARG BUILD_ARCH=amd64
 
-RUN apk add --no-cache nodejs npm git curl bash tmux jq libgcc libstdc++ ripgrep
+RUN apk add --no-cache nodejs npm git curl bash tmux jq nginx libgcc libstdc++ ripgrep
 
 # Alpine (musl): use the system ripgrep for Claude Code search
 ENV USE_BUILTIN_RIPGREP=0
@@ -24,7 +24,7 @@ RUN npm install -g hass-mcp 2>/dev/null || echo "hass-mcp installation failed, c
 COPY rootfs /
 
 RUN find /etc/cont-init.d/ -type f -exec chmod +x {} \; \
-    && chmod +x /usr/bin/start-claude.sh /usr/bin/start-claude-inner.sh \
+    && chmod +x /usr/bin/start-claude.sh /usr/bin/start-claude-inner.sh /usr/bin/hass-mcp-supervisor \
     && find /usr/bin/ -name "*.sh" -exec chmod +x {} \; \
     && find /etc/s6-overlay/s6-rc.d/ -name "run" -exec chmod +x {} \; \
     && find /etc/s6-overlay/s6-rc.d/ -name "finish" -exec chmod +x {} \;

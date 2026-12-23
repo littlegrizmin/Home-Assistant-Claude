@@ -1,0 +1,6 @@
+#!/usr/bin/with-contenv bash
+# Run hass-mcp against Home Assistant through the Supervisor proxy. The token
+# comes from the environment on every start, so it is never written to disk.
+export HASS_URL="http://supervisor/core"
+export HASS_TOKEN="${SUPERVISOR_TOKEN}"
+exec hass-mcp

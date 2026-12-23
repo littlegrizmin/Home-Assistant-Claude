@@ -41,54 +41,8 @@ else
     bashio::log.warning "WARNING: Symlink /root/.claude not found or broken!"
 fi
 
-# TASK-008: MCP (Model Context Protocol) Configuration
-# Check if hass-mcp is available and register the MCP server
-
-if command -v hass-mcp >/dev/null 2>&1; then
-    bashio::log.info "hass-mcp found, initializing MCP server configuration"
-    
-    # Ensure we have a SUPERVISOR_TOKEN for MCP registration
-    if [ -z "${SUPERVISOR_TOKEN}" ]; then
-        bashio::log.warning "WARNING: SUPERVISOR_TOKEN not available, MCP registration skipped"
-    else
-        # Create MCP configuration directory if it doesn't exist
-        mkdir -p /data/.mcp
-        
-        # Generate MCP server configuration with Supervisor token authentication (escape special chars)
-        ESCAPED_TOKEN=$(printf '%s' "${SUPERVISOR_TOKEN}" | sed 's/"/\\"/g')
-        cat > /data/.mcp/config.json << EOF
-        {
-          "server": {
-            "url": "http://localhost:7681",
-            "token": "${ESCAPED_TOKEN}",
-            "slug": "ha_claude"
-          },
-  "client": {
-    "homeassistant_url": "supervisor/core/info",
-    "api_base_path": "/api"
-  }
-}
-EOF
-        
-        # Verify MCP configuration was created
-        if [ -f "/data/.mcp/config.json" ]; then
-            bashio::log.info "MCP server configuration written successfully to /data/.mcp/config.json"
-            
-            # Test MCP connectivity by verifying the configuration is valid JSON
-            if jq . /data/.mcp/config.json >/dev/null 2>&1; then
-                bashio::log.info "MCP configuration validated - JSON format is correct"
-            else
-                bashio::log.warning "WARNING: MCP configuration file has invalid JSON format"
-            fi
-            
-            # Log basic MCP status information (without exposing token)
-            bashio::log.info "MCP server configured for addon slug: $(jq -r '.server.slug' /data/.mcp/config.json)"
-        else
-            bashio::log.error "ERROR: Failed to create MCP configuration file"
-        fi
-    fi
-else
-    bashio::log.warning "WARNING: hass-mcp not found, MCP server support unavailable. Install via 'npm install -g hass-mcp'"
-fi
+# Versions before 1.2.1 wrote the Supervisor token to a file that nothing read
+rm -f /data/.mcp/config.json
+rmdir /data/.mcp 2>/dev/null || true
 
 bashio::log.info "Setup completed successfully"

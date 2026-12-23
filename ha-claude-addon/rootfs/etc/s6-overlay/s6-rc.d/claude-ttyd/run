@@ -2,39 +2,29 @@
 
 bashio::log.info "Starting claude-ttyd service..."
 
-WATCHDOG_ENABLED=$(bashio::config 'watchdog_enabled')
-DEATH_COUNT_FILE="/data/watchdog/death-count"
+# Read by the finish script. Kept in /run so that every addon start begins at 0.
+STATE_DIR="/run/claude-ttyd"
+mkdir -p "${STATE_DIR}"
 
-mkdir -p "/data/watchdog"
-
-if [ "${WATCHDOG_ENABLED}" != "false" ]; then
+MAX_DEATH_TALLY=0
+if [ "$(bashio::config 'watchdog_enabled')" != "false" ]; then
     MAX_DEATH_TALLY=$(bashio::config 'max_death_tally')
-    MAX_DEATH_TALLY=${MAX_DEATH_TALLY:-3}
-
-    if [ ! -f "${DEATH_COUNT_FILE}" ]; then
-        echo "0" > "${DEATH_COUNT_FILE}"
-    fi
-
-    CURRENT_DEATHS=$(cat "${DEATH_COUNT_FILE}" 2>/dev/null || echo "0")
-    if ! [[ "$CURRENT_DEATHS" =~ ^[0-9]+$ ]]; then
-        CURRENT_DEATHS=0
-        echo "0" > "${DEATH_COUNT_FILE}"
-    fi
-
-    if [ "$CURRENT_DEATHS" -ge "$MAX_DEATH_TALLY" ]; then
-        bashio::log.error "Service crashed ${CURRENT_DEATHS}/${MAX_DEATH_TALLY} times, stopping to prevent restart loop"
-        rm -f "${DEATH_COUNT_FILE}"
-        exit 1
-    fi
-
-    bashio::log.info "Watchdog: deaths=${CURRENT_DEATHS}/${MAX_DEATH_TALLY}"
+    [[ "${MAX_DEATH_TALLY}" =~ ^[0-9]+$ ]] || MAX_DEATH_TALLY=3
+    bashio::log.info "Watchdog: deaths=$(cat "${STATE_DIR}/deaths" 2>/dev/null || echo 0)/${MAX_DEATH_TALLY}"
 fi
+echo "${MAX_DEATH_TALLY}" > "${STATE_DIR}/max"
+date +%s > "${STATE_DIR}/started"
 
 FONT_SIZE=$(bashio::config 'font_size')
-THEME=$(bashio::config 'theme')
-TMUX_ENABLED=$(bashio::config 'tmux_enabled')
+SCROLLBACK_LINES=$(bashio::config 'scrollback_lines')
 
-TTYD_ARGS="-t fontSize=${FONT_SIZE:-14} -t theme=${THEME:-dark}"
+TTYD_ARGS=(-t "fontSize=${FONT_SIZE:-14}" -t "scrollback=${SCROLLBACK_LINES:-5000}")
+# ttyd is dark by default and expects its theme as JSON
+if [ "$(bashio::config 'theme')" = "light" ]; then
+    TTYD_ARGS+=(-t 'theme={"background":"#ffffff","foreground":"#1f2328","cursor":"#1f2328","selectionBackground":"#b6d7ff"}')
+fi
 
-bashio::log.info "Starting ttyd on port 7681 (tmux_enabled=${TMUX_ENABLED})"
-exec ttyd ${TTYD_ARGS} -p 7681 -W /usr/bin/start-claude.sh
+# Only nginx connects here; see /etc/nginx/claude.conf
+rm -f /run/ttyd.sock
+bashio::log.info "Starting ttyd (tmux_enabled=$(bashio::config 'tmux_enabled'))"
+exec ttyd "${TTYD_ARGS[@]}" -i /run/ttyd.sock -W /usr/bin/start-claude.sh

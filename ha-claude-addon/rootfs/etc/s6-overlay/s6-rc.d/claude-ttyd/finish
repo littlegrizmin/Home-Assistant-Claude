@@ -1,16 +1,24 @@
-#!/usr/bin/with-contenv bashio
+#!/bin/bash
+# Count crashes in a row and give up after max_death_tally of them.
+STATE_DIR="/run/claude-ttyd"
+MAX=$(cat "${STATE_DIR}/max" 2>/dev/null || echo 0)
+DEATHS=$(cat "${STATE_DIR}/deaths" 2>/dev/null || echo 0)
+STARTED=$(cat "${STATE_DIR}/started" 2>/dev/null || echo 0)
 
-DEATH_COUNT_FILE="/data/watchdog/death-count"
-WATCHDOG_ENABLED=$(bashio::config 'watchdog_enabled')
+[ "${MAX}" -gt 0 ] || exit 0
 
-if [ "${WATCHDOG_ENABLED}" != "false" ]; then
-    if [ "$1" -ne 0 ] 2>/dev/null; then
-        CURRENT=$(cat "${DEATH_COUNT_FILE}" 2>/dev/null || echo "0")
-        [[ "$CURRENT" =~ ^[0-9]+$ ]] || CURRENT=0
-        echo $((CURRENT + 1)) > "${DEATH_COUNT_FILE}"
-        bashio::log.warning "claude-ttyd crashed (exit=$1), death count: $((CURRENT + 1))"
-    else
-        rm -f "${DEATH_COUNT_FILE}"
-        bashio::log.info "claude-ttyd exited cleanly, death count reset"
-    fi
+if [ "$1" -eq 0 ]; then
+    rm -f "${STATE_DIR}/deaths"
+    exit 0
+fi
+
+# A run of a minute or more was healthy, so this crash starts a new count
+[ $(($(date +%s) - STARTED)) -lt 60 ] || DEATHS=0
+DEATHS=$((DEATHS + 1))
+echo "${DEATHS}" > "${STATE_DIR}/deaths"
+echo "WARNING: claude-ttyd crashed (exit=$1), ${DEATHS}/${MAX}"
+
+if [ "${DEATHS}" -ge "${MAX}" ]; then
+    echo "ERROR: claude-ttyd crashed ${DEATHS} times in a row, giving up. Restart the addon to try again."
+    exit 125 # tells s6 not to restart the service
 fi

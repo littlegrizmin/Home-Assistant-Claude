@@ -37,6 +37,17 @@ if ! command -v claude &>/dev/null; then
     exec bash -l
 fi
 
+# Register Home Assistant as an MCP server once; if the user removes it later,
+# the marker keeps it removed.
+if [ ! -e /data/.hass-mcp-registered ] && command -v hass-mcp &>/dev/null; then
+    if MCP_RESULT=$(claude mcp add --scope user homeassistant -- /usr/bin/hass-mcp-supervisor 2>&1) \
+        || [[ "${MCP_RESULT}" == *"already exists"* ]]; then
+        touch /data/.hass-mcp-registered
+    else
+        echo "Could not register the Home Assistant MCP server: ${MCP_RESULT}"
+    fi
+fi
+
 if [ ! -f "/root/.claude/auth.json" ] && [ ! -f "/root/.claude/.credentials.json" ]; then
     echo "Not authenticated. Run: claude auth login"
     echo ""

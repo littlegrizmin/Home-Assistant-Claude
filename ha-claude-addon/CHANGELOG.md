@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.1] - 2026-12-23
+
+### Security
+- The web terminal is now reachable only through Home Assistant. Previously other addons could connect to it directly on the internal network, without a login.
+- The Supervisor token is no longer written to `/data/.mcp/config.json`; the old file is removed.
+
+### Fixed
+- Home Assistant is now really registered in Claude Code as the `homeassistant` MCP server. If you remove it with `claude mcp remove`, it stays removed.
+- The watchdog stops after `max_death_tally` crashes in a row; before, the counter reset at the limit and it restarted forever.
+- `scrollback_lines` now applies to the first window, and `theme: light` now works.
+- Services are defined in the location that current s6-overlay expects, and start after setup is done.
+
 ## [1.2.0] - 2026-12-23
 
 ### Changed
