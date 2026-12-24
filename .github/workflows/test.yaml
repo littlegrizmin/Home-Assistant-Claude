@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  # Called by build-app.yaml: images are published only if this passes
+  workflow_call:
+  push:
+    paths:
+      - ".github/workflows/test.yaml"
+      - "ha-claude-addon/tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test add-on
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Check shell scripts
+        run: |
+          grep -rlE '^#!.*(bash|bashio|/sh)' ha-claude-addon/rootfs | sort | tee /dev/stderr \
+            | xargs shellcheck --shell=bash --severity=warning
+
+      - name: Build image
+        run: docker build --tag ha-claude-addon:test ha-claude-addon
+
+      - name: Test the running add-on
+        env:
+          IMAGE: ha-claude-addon:test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bats
+          bats --print-output-on-failure ha-claude-addon/tests/addon.bats
