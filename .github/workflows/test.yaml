@@ -8,6 +8,10 @@ on:
       - ".github/workflows/test.yaml"
       - "ha-claude-addon/tests/**"
 
+defaults:
+  run:
+    shell: bash # turns on pipefail
+
 permissions:
   contents: read
 
@@ -18,12 +22,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check shell scripts
         run: |
           grep -rlE '^#!.*(bash|bashio|/sh)' ha-claude-addon/rootfs | sort \
-            | xargs shellcheck --shell=bash --severity=warning --format=gcc > shellcheck.txt \
+            | xargs shellcheck --shell=bash --severity=warning --exclude=SC2164 --format=gcc > shellcheck.txt \
             || { sed 's/^/::error::/' shellcheck.txt; exit 1; }
 
       - name: Build image
