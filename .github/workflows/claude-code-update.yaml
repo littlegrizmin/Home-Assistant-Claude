@@ -1,0 +1,100 @@
+name: Check for a new Claude Code version
+
+# Prepares the update on a branch and opens an issue with a link to it. Nothing
+# is published until someone merges the pull request.
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: claude-code-update
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BRANCH: claude-code-update
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    # Forks inherit this file but should not update themselves
+    if: github.repository == 'littlegrizmin/Home-Assistant-Claude'
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Compare versions
+        id: versions
+        run: |
+          current=$(sed -n 's/^ARG CLAUDE_CODE_VERSION=//p' ha-claude-addon/Dockerfile)
+          latest=$(npm view @anthropic-ai/claude-code dist-tags.latest)
+          [[ "${current}" =~ ^[0-9.]+$ && "${latest}" =~ ^[0-9.]+$ ]]
+          newest=$(printf '%s\n' "${current}" "${latest}" | sort -V | tail -1)
+          echo "::notice::Claude Code: pinned ${current}, latest ${latest}"
+          {
+            echo "current=${current}"
+            echo "latest=${latest}"
+            echo "update=$([[ "${newest}" != "${current}" ]] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Prepare the update branch
+        id: branch
+        if: steps.versions.outputs.update == 'true'
+        env:
+          CURRENT: ${{ steps.versions.outputs.current }}
+          LATEST: ${{ steps.versions.outputs.latest }}
+        run: |
+          cd ha-claude-addon
+          addon=$(sed -n 's/^version: "\(.*\)"/\1/p' config.yaml)
+          next="${addon%.*}.$((${addon##*.} + 1))"
+
+          sed -i "s/^ARG CLAUDE_CODE_VERSION=.*/ARG CLAUDE_CODE_VERSION=${LATEST}/" Dockerfile
+          sed -i "s/^version: .*/version: \"${next}\"/" config.yaml
+          printf '%s\n' "## [${next}] - $(date +%F)" "" "### Changed" \
+            "- Claude Code updated from ${CURRENT} to ${LATEST}." "" > entry.md
+          sed -i '2r entry.md' CHANGELOG.md
+          rm entry.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "${BRANCH}"
+          git commit -am "Release ${next}: Claude Code ${LATEST}"
+          git push --force origin "${BRANCH}"
+          echo "next=${next}" >> "$GITHUB_OUTPUT"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPDATE: ${{ steps.versions.outputs.update }}
+          CURRENT: ${{ steps.versions.outputs.current }}
+          LATEST: ${{ steps.versions.outputs.latest }}
+          NEXT: ${{ steps.branch.outputs.next }}
+        run: |
+          number=$(gh issue list --state open --author "app/github-actions" --json number,title \
+            --jq '[.[] | select(.title | startswith("Claude Code "))][0].number // empty')
+
+          if [[ "${UPDATE}" != "true" ]]; then
+            [[ -z "${number}" ]] || gh issue close "${number}" --comment "The add-on is up to date."
+            exit 0
+          fi
+
+          title="Claude Code ${LATEST} is available"
+          if [[ -z "${number}" ]]; then
+            url=$(gh issue create --title "${title}" --body "Preparing...")
+            number=${url##*/}
+          fi
+          link="https://github.com/${GH_REPO}/compare/main...${BRANCH}?expand=1&body=Closes%20%23${number}"
+          gh issue edit "${number}" --title "${title}" --body "The add-on has Claude Code ${CURRENT}. The update to ${LATEST} (add-on ${NEXT}) is ready.
+
+          1. [Create the pull request](${link}). The add-on is then built and tested automatically.
+          2. If the checks are green, merge it. The new version is published and appears in Home Assistant."

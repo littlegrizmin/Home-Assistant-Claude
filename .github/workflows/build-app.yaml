@@ -11,8 +11,12 @@ on:
         type: boolean
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yaml
+
   build:
     name: Build ${{ matrix.arch }}
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
