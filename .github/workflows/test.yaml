@@ -22,8 +22,9 @@ jobs:
 
       - name: Check shell scripts
         run: |
-          grep -rlE '^#!.*(bash|bashio|/sh)' ha-claude-addon/rootfs | sort | tee /dev/stderr \
-            | xargs shellcheck --shell=bash --severity=warning
+          grep -rlE '^#!.*(bash|bashio|/sh)' ha-claude-addon/rootfs | sort \
+            | xargs shellcheck --shell=bash --severity=warning --format=gcc > shellcheck.txt \
+            || { sed 's/^/::error::/' shellcheck.txt; exit 1; }
 
       - name: Build image
         run: docker build --tag ha-claude-addon:test ha-claude-addon
@@ -33,4 +34,8 @@ jobs:
           IMAGE: ha-claude-addon:test
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq bats
-          bats --print-output-on-failure ha-claude-addon/tests/addon.bats
+          bats --tap --print-output-on-failure ha-claude-addon/tests/addon.bats | tee tap.txt || {
+            # One annotation with the failed tests; %0A is a line break
+            echo "::error::$(awk '/^(not )?ok/ {show = /^not/} show' tap.txt | tail -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          }
