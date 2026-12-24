@@ -93,7 +93,7 @@ teardown_file() {
 
 @test "the terminal opens through the Supervisor with the configured look" {
     run docker exec "${PREFIX}-supervisor" node /helpers/terminal.js
-    echo "${output}"
+    tr -cd '[:print:]' <<< "${output}" | head -c 1000
     [ "${status}" -eq 0 ]
     [[ "${output}" == *'"fontSize": 17'* || "${output}" == *'"fontSize":17'* ]]
     [[ "${output}" == *'#ffffff'* ]]

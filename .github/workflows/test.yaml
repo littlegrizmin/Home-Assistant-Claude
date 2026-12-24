@@ -38,8 +38,5 @@ jobs:
           IMAGE: ha-claude-addon:test
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq bats
-          bats --tap --print-output-on-failure ha-claude-addon/tests/addon.bats | tee tap.txt || {
-            # One annotation with the failed tests; %0A is a line break
-            echo "::error::$(awk '/^(not )?ok/ {show = /^not/} show' tap.txt | tail -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')"
-            exit 1
-          }
+          bats --tap --print-output-on-failure ha-claude-addon/tests/addon.bats | tee tap.txt \
+            || { grep '^not ok' tap.txt | sed 's/^/::error::/'; exit 1; }
