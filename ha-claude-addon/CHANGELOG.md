@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.2] - 2026-12-24
+
+### Changed
+- Claude Code updated from 2.1.357 to 2.1.358.
+
 ## [1.2.1] - 2026-12-23
 
 ### Security

@@ -15,7 +15,7 @@ RUN case "$BUILD_ARCH" in \
     curl -L "https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.${ARCH}" \
         -o /usr/bin/ttyd && chmod +x /usr/bin/ttyd
 
-ARG CLAUDE_CODE_VERSION=2.1.357
+ARG CLAUDE_CODE_VERSION=2.1.358
 RUN npm install -g --allow-scripts=@anthropic-ai/claude-code "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && claude --version
 
